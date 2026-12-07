@@ -5,7 +5,7 @@ import tempfile
 import os
 
 def check_security(code):
-    """Check python code for the potential secutity issues."""
+    """Check Python code for potential security issues."""
 
     temp_file = None
 
@@ -14,10 +14,11 @@ def check_security(code):
             mode="w",
             suffix=".py",
             delete=False,
-            encoding="utf-8"
+            encoding="utf-8",
+            dir=os.getcwd()
         ) as file:
             file.write(code)
-            temp_file = file.name
+            temp_file = os.path.abspath(file.name)
 
         process = subprocess.run(
             [

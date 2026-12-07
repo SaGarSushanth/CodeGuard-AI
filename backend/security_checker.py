@@ -1,5 +1,6 @@
 import ast 
 import subprocess 
+import sys
 import tempfile
 import os 
 import json
@@ -54,28 +55,33 @@ def check_security(code: str):
             file_path = file.name
 
         result = subprocess.run(
-            ["bandit", "-f", "json", file_path],
+            [
+                sys.executable,
+                "-m",
+                "bandit",
+                "-f",
+                "json",
+                file_path
+            ],
             capture_output=True,
             text=True,
             timeout=30
         )
 
-        if result.stdout:
-            data = json.loads(result.stdout)
+        if not result.stdout:
+            raise RuntimeError(
+                result.stderr.strip() or "Bandit did not return a report."
+            )
 
-            for issue in data.get("results", []):
-                issues.append({
-                    "type": "Bandit Security Issue",
-                    "message": issue.get("issue_text"),
-                    "line": issue.get("line_number"),
-                    "severity": issue.get("issue_severity")
-                })
+        data = json.loads(result.stdout)
 
-    except FileNotFoundError:
-        issues.append({
-            "type": "Tool Warning",
-            "message": "Bandit is not installed or not available"
-        })
+        for issue in data.get("results", []):
+            issues.append({
+                "type": "Bandit Security Issue",
+                "message": issue.get("issue_text"),
+                "line": issue.get("line_number"),
+                "severity": issue.get("issue_severity")
+            })
 
     except Exception as error:
         issues.append({
